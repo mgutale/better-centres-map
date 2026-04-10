@@ -1,1 +1,49 @@
-[]
+{
+  "centres": [
+    {
+      "id": "1",
+      "name": "Greenwich Leisure Centre",
+      "address": "Lambarde Square, Greenwich",
+      "postcode": "SE10 9GB",
+      "latitude": 51.4892,
+      "longitude": 0.0177,
+      "facilities": ["Swimming Pool", "Gym", "Sports Hall"]
+    },
+    {
+      "id": "2",
+      "name": "Stratford Sports Centre",
+      "address": "Westfield Avenue, Stratford",
+      "postcode": "E20 1EJ",
+      "latitude": 51.5434,
+      "longitude": -0.0081,
+      "facilities": ["Athletics Track", "Gym", "Tennis Courts"]
+    },
+    {
+      "id": "3",
+      "name": "Crystal Palace National Sports Centre",
+      "address": "Anerley Hill, Crystal Palace",
+      "postcode": "SE19 2BA",
+      "latitude": 51.4197,
+      "longitude": -0.0762,
+      "facilities": ["Olympic Pool", "Climbing Wall", "Gym", "Athletics Track"]
+    },
+    {
+      "id": "4",
+      "name": "Hampstead Heath Pool",
+      "address": "Hampstead Heath",
+      "postcode": "NW3 7JR",
+      "latitude": 51.5606,
+      "longitude": -0.1656,
+      "facilities": ["Outdoor Pool", "Sauna"]
+    },
+    {
+      "id": "5",
+      "name": "Vauxhall Leisure Centre",
+      "address": "Cumberland Market",
+      "postcode": "NW1 3RH",
+      "latitude": 51.5352,
+      "longitude": -0.1441,
+      "facilities": ["Swimming Pool", "Gym", "Dance Studio"]
+    }
+  ]
+}
