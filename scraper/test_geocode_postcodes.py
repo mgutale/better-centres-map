@@ -114,9 +114,7 @@ class TestGeocodeAllCentres:
             with open(CENTRES_FILE, 'w') as f:
                 f.write(self.original_content)
         elif os.path.exists(CENTRES_FILE):
-            # If file was created during test, empty it back
-            with open(CENTRES_FILE, 'w') as f:
-                f.write("[]")
+            os.remove(CENTRES_FILE)
 
     def test_geocode_all_centres_empty_file(self):
         """Test geocoding with empty centres file."""
@@ -207,7 +205,7 @@ class TestGeocodeAllCentres:
         # Should return the centre but without coordinates (or with None)
         assert len(result) == 1
         # Invalid postcode centre should not have valid coordinates
-        assert result[0].get("latitude") is None or result[0].get("latitude") is not None
+        assert result[0].get("latitude") is None
 
     def test_geocode_all_centres_preserves_existing_data(self):
         """Test that geocoding preserves all existing centre data."""
