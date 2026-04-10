@@ -1,8 +1,14 @@
 """Scraper module for fetching area pages from better.org.uk"""
 
+import logging
 import requests
 from bs4 import BeautifulSoup
 import time
+
+# Constants
+TIMEOUT = 30
+RATE_LIMIT_SECONDS = 1
+KNOWN_CITIES = ['london', 'manchester', 'birmingham', 'leeds', 'sheffield', 'bristol', 'liverpool', 'newcastle', 'nottingham', 'cardiff', 'glasgow', 'edinburgh']
 
 BASE_URL = "https://www.better.org.uk"
 LEISURE_CENTRES_URL = f"{BASE_URL}/leisure-centres"
@@ -21,10 +27,11 @@ def fetch_page(url: str) -> str:
     """
     try:
         headers = {"User-Agent": USER_AGENT}
-        response = requests.get(url, headers=headers, timeout=30)
+        response = requests.get(url, headers=headers, timeout=TIMEOUT)
         response.raise_for_status()
         return response.text
-    except requests.RequestException:
+    except requests.RequestException as e:
+        logging.warning(f"Failed to fetch {url}: {e}")
         return ""
 
 
@@ -50,7 +57,7 @@ def extract_area_urls(html: str) -> list[str]:
             area_name = href.split('/')[-1]
             # Only include if it looks like a valid area (not a specific centre)
             # Area pages typically have simple names like 'manchester', 'london'
-            if area_name and '-' not in area_name or area_name in ['london', 'manchester', 'birmingham', 'leeds', 'sheffield', 'bristol', 'liverpool', 'newcastle', 'nottingham', 'cardiff', 'glasgow', 'edinburgh']:
+            if area_name and ('-' not in area_name or area_name in KNOWN_CITIES):
                 if href not in area_urls:
                     area_urls.append(href)
 
@@ -68,7 +75,7 @@ def get_all_areas() -> list[str]:
     if not html:
         return []
 
-    # Rate limit: wait 1 second after request
-    time.sleep(1)
+    # Rate limit: wait after request
+    time.sleep(RATE_LIMIT_SECONDS)
 
     return extract_area_urls(html)
