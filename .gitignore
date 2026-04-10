@@ -1,5 +1,20 @@
+# Python
 venv/
 __pycache__/
 *.pyc
 *.pyo
+*.egg-info/
 .env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Data (optional - uncomment to exclude scraped data)
+# scraper/data/centres.json
+
+# Logs
+*.log

@@ -11,7 +11,6 @@ import re
 # Constants
 TIMEOUT = 30
 RATE_LIMIT_SECONDS = 1
-KNOWN_CITIES = ['london', 'manchester', 'birmingham', 'leeds', 'sheffield', 'bristol', 'liverpool', 'newcastle', 'nottingham', 'cardiff', 'glasgow', 'edinburgh']
 
 BASE_URL = "https://www.better.org.uk"
 LEISURE_CENTRES_URL = f"{BASE_URL}/leisure-centres"
@@ -50,23 +49,23 @@ def extract_area_urls(html: str) -> list[str]:
         html: HTML content to parse
 
     Returns:
-        List of area page URLs (e.g., /leisure-centre/manchester)
+        List of area page URLs (e.g., /leisure-centre/manchester, /leisure-centre/london/barnet)
     """
     soup = BeautifulSoup(html, 'lxml')
     area_urls = []
 
     # Find all links that match the pattern /leisure-centre/{area-name}
+    # Include both top-level areas (/leisure-centre/manchester) and nested ones (/leisure-centre/london/barnet)
     for link in soup.find_all('a', href=True):
         href = link['href']
-        # Match URLs like /leisure-centre/{area-name}
-        if href.startswith('/leisure-centre/') and href.count('/') == 2:
-            # Extract the area name part
-            area_name = href.split('/')[-1]
-            # Only include if it looks like a valid area (not a specific centre)
-            # Area pages typically have simple names like 'manchester', 'london'
-            if area_name and ('-' not in area_name or area_name in KNOWN_CITIES):
-                if href not in area_urls:
-                    area_urls.append(href)
+        # Match URLs like /leisure-centre/{area-name} or /leisure-centre/{region}/{area}
+        # Exclude specific centre pages (4+ slashes) and sub-pages (/facilities, /gym, etc.)
+        if href.startswith('/leisure-centre/') and href.count('/') >= 2 and href.count('/') <= 3:
+            # Skip sub-pages (facilities, gym, activities, news, etc.)
+            if any(x in href for x in ['/facilities', '/gym', '/activities', '/news', '/tickets', '/timetable', '/swim-lessons', '/book', '#']):
+                continue
+            if href not in area_urls:
+                area_urls.append(href)
 
     return area_urls
 
@@ -96,7 +95,7 @@ def extract_centre_details(html: str) -> dict:
         html: HTML content from centre page
 
     Returns:
-        Dict with keys: name, address, postcode, phone, facilities
+        Dict with keys: name, address, postcode, phone, facilities, city, region
     """
     soup = BeautifulSoup(html, 'lxml')
 
@@ -106,26 +105,65 @@ def extract_centre_details(html: str) -> dict:
     if h1:
         name = h1.get_text(strip=True)
 
+    # Extract city/region from JSON-LD structured data
+    city = ""
+    region = ""
+    for script in soup.find_all('script', type='application/ld+json'):
+        try:
+            import json as json_module
+            data = json_module.loads(script.get_text())
+            # Handle list of structured data
+            if isinstance(data, list):
+                # Find the Gym/HealthClub entry (not BreadcrumbList)
+                for item in data:
+                    if isinstance(item, dict):
+                        item_type = item.get('@type', '')
+                        type_str = str(item_type).lower()
+                        if 'healthclub' in type_str or 'exercisegym' in type_str or 'sportsactivitylocation' in type_str:
+                            address_data = item.get('address', {})
+                            if isinstance(address_data, dict):
+                                city = address_data.get('addressLocality', '')
+                                region = address_data.get('addressRegion', '')
+                            break
+            elif isinstance(data, dict):
+                type_str = str(data.get('@type', '')).lower()
+                if 'healthclub' in type_str or 'exercisegym' in type_str or 'sportsactivitylocation' in type_str:
+                    address_data = data.get('address', {})
+                    if isinstance(address_data, dict):
+                        city = address_data.get('addressLocality', '')
+                        region = address_data.get('addressRegion', '')
+        except Exception:
+            pass
+
+    # Clean up city names - fix ampersand encoding issues (e.g., "Hammersmith &amp; Fulham" -> "Hammersmith and Fulham")
+    if city:
+        city = city.replace('&amp;', 'and').replace('&amp; ', 'and ').replace(' &amp;', ' and')
+
     # Extract address - look for address block
     address = ""
     address_div = soup.find('div', class_='address')
     if address_div:
         address = address_div.get_text(separator=' ', strip=True)
     else:
-        # Try other common address patterns
-        address_elements = soup.find_all(['address', 'div', 'p'], class_=re.compile(r'address|location', re.I))
-        if address_elements:
-            address = address_elements[0].get_text(separator=' ', strip=True)
+        # Try other common address patterns - look for span elements with address-like content
+        address_spans = soup.find_all('span', class_=lambda x: x and ('icon' in str(x).lower() or 'zeta' in str(x).lower()))
+        if address_spans:
+            # Combine text from multiple spans
+            address_parts = [span.get_text(separator=' ', strip=True) for span in address_spans]
+            address = ' '.join(part for part in address_parts if part)
 
     # Extract postcode - look for UK postcode pattern
     postcode = ""
     # UK postcode pattern: 1-2 letters, 1-2 digits, optional letter, space, digit, 2 letters
-    postcode_pattern = re.compile(r'\b([A-Z]{1,2}\d{1,2}[A-Z]?\s?\d[A-Z]{2})\b', re.I)
+    # Use more flexible pattern that handles text run-together (e.g., "rM19 3PH")
+    postcode_pattern = re.compile(r'([A-Z]{1,2}\d{1,2}[A-Z]?\s?\d[A-Z]{2})', re.I)
     postcode_match = postcode_pattern.search(address) if address else None
     if postcode_match:
         postcode = postcode_match.group(1).upper()
     else:
-        # Try to find postcode in page
+        # Try to find postcode in page - exclude script content
+        for script in soup.find_all('script'):
+            script.decompose()
         all_text = soup.get_text()
         postcode_match = postcode_pattern.search(all_text)
         if postcode_match:
@@ -141,35 +179,24 @@ def extract_centre_details(html: str) -> dict:
             href = tel_link.get('href', '')
             phone = href.replace('tel:', '').strip()
 
-    # Extract facilities from list items
+    # Extract centre-specific facilities from icon-text spans
     facilities = []
-    facilities_list = soup.find('ul', class_=re.compile(r'facilities|amenities|features', re.I))
-    if facilities_list:
-        for li in facilities_list.find_all('li'):
-            facility = li.get_text(strip=True)
-            if facility:
+    # Facilities are in <span class="icon-text"> elements within the venue-facilities section
+    venue_facilities = soup.find('section', class_='venue-facilities')
+    if venue_facilities:
+        for span in venue_facilities.find_all('span', class_='icon-text'):
+            facility = span.get_text(strip=True)
+            if facility and len(facility) < 100 and facility not in facilities:
                 facilities.append(facility)
-    else:
-        # Try to find facilities by other patterns
-        for li in soup.find_all('li'):
-            text = li.get_text(strip=True)
-            # Check if it looks like a facility name
-            if text and len(text) > 2 and len(text) < 100:
-                # Avoid navigation items and other non-facility text
-                if not any(x in text.lower() for x in ['home', 'contact', 'about', 'login', 'sign']):
-                    # Look for parent container hints
-                    parent = li.parent
-                    if parent and parent.get('class'):
-                        parent_class = ' '.join(parent.get('class', []))
-                        if 'facilit' in parent_class.lower() or 'amenit' in parent_class.lower():
-                            facilities.append(text)
 
     return {
         "name": name,
         "address": address,
         "postcode": postcode,
         "phone": phone,
-        "facilities": facilities
+        "facilities": facilities,
+        "city": city,
+        "region": region
     }
 
 
@@ -235,16 +262,31 @@ def scrape_all_centres(area_urls: list[str]) -> list[dict]:
         for link in soup.find_all('a', href=True):
             href = link['href']
             # Match centre URLs: /leisure-centre/{area}/{centre-name}
-            if href.startswith('/leisure-centre/') and href.count('/') >= 3:
-                full_url = f"{BASE_URL}{href}" if href.startswith('/') else href
-                if full_url not in centre_urls:
-                    centre_urls.append(full_url)
+            # For nested areas (london/barnet), centres are at depth 4
+            # For top-level areas (manchester), centres are at depth 3
+            if href.startswith('/leisure-centre/'):
+                slash_count = href.count('/')
+                # Skip sub-pages (facilities, gym, activities, news, etc.)
+                if any(x in href for x in ['/facilities', '/gym', '/activities', '/news', '/tickets', '/timetable', '/swim-lessons', '/book', '#', '/holiday-activities']):
+                    continue
+                # Include centre pages (depth 3 for top-level areas, depth 4 for nested areas)
+                if slash_count == 3 or slash_count == 4:
+                    full_url = f"{BASE_URL}{href}" if href.startswith('/') else href
+                    if full_url not in centre_urls:
+                        centre_urls.append(full_url)
 
         # Scrape each centre
         for centre_url in centre_urls:
             logging.info(f"Scraping centre: {centre_url}")
             centre_details = scrape_centre(centre_url)
             if centre_details:
+                # Skip area overview pages (not actual centres)
+                # Area overview pages have generic titles like "Leisure Centres, Gyms and Pools in Barnet"
+                name = centre_details.get('name', '')
+                if any(skip in name.lower() for skip in ['leisure centres, gyms and pools', 'welcome to your local']):
+                    logging.info(f"Skipping area overview page: {centre_url}")
+                    continue
+
                 centre_details['url'] = centre_url
                 all_centres.append(centre_details)
 

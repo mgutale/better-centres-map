@@ -5,8 +5,14 @@
 class CentresMap {
     constructor() {
         this.map = null;
+        this.markerClusterGroup = null;
         this.centreMarkers = [];
         this.centres = [];
+        this.cities = new Set();
+        this.currentFilter = {
+            query: '',
+            city: ''
+        };
     }
 
     /**
@@ -16,12 +22,23 @@ class CentresMap {
         // Initialize Leaflet map centered on UK
         this.map = L.map('map').setView([54, -2], 6);
 
-        // Add CartoDB Dark Matter tiles for dark theme
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        // Add CartoDB Positron (light) tiles for clean look
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
             subdomains: 'abcd',
             maxZoom: 19
         }).addTo(this.map);
+
+        // Initialize marker cluster group
+        this.markerClusterGroup = L.markerClusterGroup({
+            showCoverageOnHover: true,
+            zoomToBoundsOnClick: true,
+            spiderfyOnMaxZoom: true,
+            removeOutsideVisibleBounds: true,
+            animate: true,
+            maxClusterRadius: 50,
+            disableClusteringAtZoom: 15
+        });
 
         // Load centres and render
         this.loadCentres().then(() => {
@@ -43,12 +60,29 @@ class CentresMap {
             }
             const data = await response.json();
             this.centres = Array.isArray(data) ? data : [];
+
+            // Add unique ID to each centre based on name
+            this.centres.forEach((centre, index) => {
+                if (!centre.id) {
+                    centre.id = `centre-${index}`;
+                }
+                // Collect unique cities
+                if (centre.city) {
+                    this.cities.add(centre.city);
+                }
+            });
+
+            // Update stats display
+            this.updateStats();
+
+            // Populate city filter
+            this.populateCityFilter();
+
             if (this.centres.length === 0) {
                 console.warn('No centres found');
             }
         } catch (error) {
             console.error('Failed to load centres:', error);
-            // Display error message to user
             const centresList = document.getElementById('centres-list');
             if (centresList) {
                 centresList.innerHTML = '<div class="error-message">Failed to load centres. Please refresh the page.</div>';
@@ -57,10 +91,40 @@ class CentresMap {
     }
 
     /**
+     * Update the centres count display
+     */
+    updateStats() {
+        const statsText = document.getElementById('centres-count');
+        if (statsText) {
+            statsText.textContent = `${this.centres.length} centres across ${this.cities.size} locations`;
+        }
+    }
+
+    /**
+     * Populate the city filter dropdown
+     */
+    populateCityFilter() {
+        const cityFilter = document.getElementById('city-filter');
+        if (!cityFilter) return;
+
+        // Clear existing options (keep the "All Cities" option)
+        cityFilter.innerHTML = '<option value="">All Cities</option>';
+
+        // Add city options sorted alphabetically
+        const sortedCities = Array.from(this.cities).sort();
+        for (const city of sortedCities) {
+            const option = document.createElement('option');
+            option.value = city;
+            option.textContent = city;
+            cityFilter.appendChild(option);
+        }
+    }
+
+    /**
      * Render centres on map and in sidebar
      */
     renderCentres() {
-        // Clear existing markers and list
+        // Clear existing markers
         this.clearMarkers();
 
         const centresList = document.getElementById('centres-list');
@@ -68,11 +132,14 @@ class CentresMap {
             centresList.innerHTML = '';
         }
 
+        // Add marker cluster group to map
+        this.map.addLayer(this.markerClusterGroup);
+
         // Render each centre
         this.centres.forEach(centre => {
             if (centre.latitude && centre.longitude) {
-                const marker = this.addMarker(centre);
-                this.addListItem(centre, marker);
+                const markerRef = this.addMarker(centre);
+                this.addListItem(centre, markerRef);
             }
         });
 
@@ -83,19 +150,46 @@ class CentresMap {
     }
 
     /**
+     * Get currently filtered centres based on active filters
+     */
+    getFilteredCentres() {
+        const { query, city } = this.currentFilter;
+
+        if (!query && !city) {
+            return this.centres;
+        }
+
+        return this.centres.filter(centre => {
+            // Check city filter
+            const cityMatch = !city || (centre.city && centre.city.toLowerCase() === city.toLowerCase());
+            if (!cityMatch) return false;
+
+            // If no search query, city match is enough
+            if (!query) return true;
+
+            // Check text search
+            const name = (centre.name || '').toLowerCase();
+            const address = (centre.address || '').toLowerCase();
+            const postcode = (centre.postcode || '').toLowerCase();
+
+            return name.includes(query) ||
+                   address.includes(query) ||
+                   postcode.includes(query);
+        });
+    }
+
+    /**
      * Clear all existing markers from the map
      */
     clearMarkers() {
-        this.centreMarkers.forEach(marker => {
-            if (marker.marker) {
-                this.map.removeLayer(marker.marker);
-            }
-        });
+        if (this.markerClusterGroup) {
+            this.markerClusterGroup.clearLayers();
+        }
         this.centreMarkers = [];
     }
 
     /**
-     * Create a custom lime-colored marker icon
+     * Create a custom green marker icon (brand color)
      */
     createCustomIcon() {
         return L.divIcon({
@@ -113,16 +207,18 @@ class CentresMap {
     addMarker(centre) {
         const icon = this.createCustomIcon();
 
-        const marker = L.marker([centre.latitude, centre.longitude], { icon: icon })
-            .addTo(this.map);
+        const marker = L.marker([centre.latitude, centre.longitude], { icon: icon });
 
         // Create popup content
         const popupContent = this.createPopupContent(centre);
         marker.bindPopup(popupContent);
 
+        // Add to cluster group
+        this.markerClusterGroup.addLayer(marker);
+
         // Store marker reference
         const markerRef = {
-            centreId: centre.id || centre.name,
+            centreId: centre.id,
             marker: marker,
             centre: centre
         };
@@ -137,17 +233,29 @@ class CentresMap {
     createPopupContent(centre) {
         let html = `<h3>${this.escapeHtml(centre.name || 'Unknown Centre')}</h3>`;
 
+        if (centre.city) {
+            html += `<p class="popup-city">${this.escapeHtml(centre.city)}</p>`;
+        }
+
         if (centre.address) {
-            html += `<p>${this.escapeHtml(centre.address)}</p>`;
+            // Truncate long addresses
+            const address = centre.address.length > 60
+                ? centre.address.substring(0, 60) + '...'
+                : centre.address;
+            html += `<p>${this.escapeHtml(address)}</p>`;
         }
 
         if (centre.postcode) {
-            html += `<p>Postcode: ${this.escapeHtml(centre.postcode)}</p>`;
+            html += `<p><strong>Postcode:</strong> ${this.escapeHtml(centre.postcode)}</p>`;
         }
 
         if (centre.facilities && centre.facilities.length > 0) {
-            html += '<p><strong>Facilities:</strong></p>';
-            html += '<p>' + this.escapeHtml(centre.facilities.join(', ')) + '</p>';
+            html += '<p><strong>Facilities:</strong><br>';
+            html += this.escapeHtml(centre.facilities.slice(0, 5).join(', '));
+            if (centre.facilities.length > 5) {
+                html += ` (+${centre.facilities.length - 5} more)`;
+            }
+            html += '</p>';
         }
 
         return html;
@@ -162,12 +270,20 @@ class CentresMap {
 
         const item = document.createElement('div');
         item.className = 'centre-item';
-        item.dataset.centreId = centre.id || centre.name;
+        item.dataset.centreId = centre.id;
 
         let html = `<h3>${this.escapeHtml(centre.name || 'Unknown Centre')}</h3>`;
 
+        if (centre.city) {
+            html += `<p class="centre-city">${this.escapeHtml(centre.city)}</p>`;
+        }
+
         if (centre.address) {
-            html += `<p>${this.escapeHtml(centre.address)}</p>`;
+            // Truncate long addresses
+            const address = centre.address.length > 60
+                ? centre.address.substring(0, 60) + '...'
+                : centre.address;
+            html += `<p class="centre-address">${this.escapeHtml(address)}</p>`;
         }
 
         item.innerHTML = html;
@@ -187,9 +303,9 @@ class CentresMap {
     focusCentre(centre, markerRef) {
         if (!centre.latitude || !centre.longitude) return;
 
-        // Pan to centre with zoom
-        this.map.flyTo([centre.latitude, centre.longitude], 12, {
-            duration: 1.5
+        // Zoom in close to show the centre clearly
+        this.map.flyTo([centre.latitude, centre.longitude], 15, {
+            duration: 1.2
         });
 
         // Open popup after animation
@@ -197,19 +313,16 @@ class CentresMap {
             if (markerRef && markerRef.marker) {
                 markerRef.marker.openPopup();
             }
-        }, 1500);
+        }, 1200);
     }
 
     /**
      * Set active state on a sidebar item
      */
     setActiveItem(activeItem) {
-        // Remove active class from all items
         document.querySelectorAll('.centre-item').forEach(item => {
             item.classList.remove('active');
         });
-
-        // Add active class to clicked item
         activeItem.classList.add('active');
     }
 
@@ -221,11 +334,27 @@ class CentresMap {
         const searchInput = document.getElementById('search-input');
         if (searchInput) {
             searchInput.addEventListener('input', (e) => {
-                this.filterCentres(e.target.value);
+                this.filterCentres(e.target.value, this.currentFilter.city);
             });
         }
 
-        // Mobile menu toggle (if exists)
+        // City filter
+        const cityFilter = document.getElementById('city-filter');
+        if (cityFilter) {
+            cityFilter.addEventListener('change', (e) => {
+                this.filterCentres(this.currentFilter.query, e.target.value);
+            });
+        }
+
+        // Export CSV button
+        const exportBtn = document.getElementById('export-btn');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', () => {
+                this.exportToCSV();
+            });
+        }
+
+        // Mobile menu toggle
         const menuToggle = document.querySelector('.menu-toggle');
         const sidebar = document.querySelector('.sidebar');
 
@@ -244,19 +373,93 @@ class CentresMap {
     }
 
     /**
-     * Filter centres by search query
+     * Export centres data to CSV file
      */
-    filterCentres(query) {
-        const normalizedQuery = query.toLowerCase().trim();
+    exportToCSV() {
+        if (!this.centres || this.centres.length === 0) {
+            alert('No centres to export');
+            return;
+        }
 
-        if (!normalizedQuery) {
-            // Show all centres
+        // Define CSV headers
+        const headers = ['Name', 'City', 'Region', 'Address', 'Postcode', 'Phone', 'Latitude', 'Longitude', 'Facilities', 'URL'];
+
+        // Build CSV rows
+        const rows = this.centres.map(centre => {
+            const facilities = centre.facilities && Array.isArray(centre.facilities)
+                ? centre.facilities.join('; ')
+                : '';
+
+            return [
+                this.escapeCsvField(centre.name || ''),
+                this.escapeCsvField(centre.city || ''),
+                this.escapeCsvField(centre.region || ''),
+                this.escapeCsvField(centre.address || ''),
+                this.escapeCsvField(centre.postcode || ''),
+                this.escapeCsvField(centre.phone || ''),
+                centre.latitude || '',
+                centre.longitude || '',
+                this.escapeCsvField(facilities),
+                centre.url || ''
+            ].join(',');
+        });
+
+        // Combine headers and rows
+        const csvContent = [headers.join(','), ...rows].join('\n');
+
+        // Create and download file
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+
+        link.setAttribute('href', url);
+        link.setAttribute('download', `better-centres-${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    /**
+     * Escape a field for CSV output
+     */
+    escapeCsvField(field) {
+        if (!field) return '';
+        const str = String(field);
+        if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
+            return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+    }
+
+    /**
+     * Filter centres by search query and city
+     */
+    filterCentres(query, city = '') {
+        this.currentFilter.query = query.toLowerCase().trim();
+        this.currentFilter.city = city;
+
+        const normalizedQuery = this.currentFilter.query;
+        const normalizedCity = this.currentFilter.city.toLowerCase().trim();
+
+        // If no filters applied, show all centres
+        if (!normalizedQuery && !normalizedCity) {
             this.renderCentres();
             return;
         }
 
-        // Filter centres
         const filtered = this.centres.filter(centre => {
+            // Check city filter
+            const cityMatch = !normalizedCity ||
+                (centre.city && centre.city.toLowerCase() === normalizedCity);
+
+            if (!cityMatch) return false;
+
+            // If no search query, city match is enough
+            if (!normalizedQuery) return true;
+
+            // Check text search
             const name = (centre.name || '').toLowerCase();
             const address = (centre.address || '').toLowerCase();
             const postcode = (centre.postcode || '').toLowerCase();
@@ -266,16 +469,40 @@ class CentresMap {
                    postcode.includes(normalizedQuery);
         });
 
-        // Temporarily store all centres and render filtered
-        const allCentres = this.centres;
-        this.centres = filtered;
-        this.renderCentres();
-        this.centres = allCentres;
+        this.renderFilteredCentres(filtered);
 
-        // Update empty state
         const centresList = document.getElementById('centres-list');
         if (centresList && filtered.length === 0) {
             centresList.innerHTML = '<div class="empty-state">No centres match your search</div>';
+        }
+    }
+
+    /**
+     * Render filtered centres without modifying the full list
+     */
+    renderFilteredCentres(filteredCentres) {
+        // Clear existing markers
+        this.clearMarkers();
+
+        const centresList = document.getElementById('centres-list');
+        if (centresList) {
+            centresList.innerHTML = '';
+        }
+
+        // Add marker cluster group to map
+        this.map.addLayer(this.markerClusterGroup);
+
+        // Render each filtered centre
+        filteredCentres.forEach(centre => {
+            if (centre.latitude && centre.longitude) {
+                const markerRef = this.addMarker(centre);
+                this.addListItem(centre, markerRef);
+            }
+        });
+
+        // Show empty state if no centres
+        if (filteredCentres.length === 0 && centresList) {
+            centresList.innerHTML = '<div class="empty-state">No centres found</div>';
         }
     }
 

@@ -6,7 +6,10 @@
     <title>Better Leisure Centres Map</title>
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <!-- Google Fonts: Space Grotesk + Inter -->
+    <!-- Leaflet MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -18,20 +21,37 @@
         <!-- Sidebar -->
         <aside class="sidebar">
             <header class="sidebar-header">
-                <h1>Leisure Centres</h1>
+                <h1>Better Centres</h1>
             </header>
+            <div class="app-info">
+                <p class="info-text">Interactive map of Better leisure centres across the UK. Find gyms, pools, sports halls and more near you.</p>
+                <p class="stats-text" id="centres-count">Loading centres...</p>
+            </div>
             <div class="search-container">
                 <input type="text" id="search-input" placeholder="Search centres..." />
+            </div>
+            <div class="filter-container">
+                <select id="city-filter">
+                    <option value="">All Cities</option>
+                </select>
             </div>
             <div class="centres-list" id="centres-list">
                 <!-- Centre items rendered here -->
             </div>
+            <button class="export-btn" id="export-btn" title="Export centres to CSV">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Export CSV
+            </button>
         </aside>
         <!-- Map -->
         <main class="map-container" id="map"></main>
     </div>
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet MarkerCluster JS -->
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
     <!-- App JS -->
     <script src="/static/app.js"></script>
 </body>

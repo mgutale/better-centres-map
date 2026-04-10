@@ -1,40 +1,60 @@
 /* ==========================================================================
-   Better Leisure Centres Map - Distinctive Navy/Lime Styling
+   Better Leisure Centres Map - Brand-Aligned Styling
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. CSS Variables
+   1. CSS Variables - Better Brand Inspired
    -------------------------------------------------------------------------- */
 :root {
-    /* Navy palette */
-    --navy-900: #0a1628;
-    --navy-800: #1a2744;
-    --navy-700: #2d3d5c;
-    --navy-600: #3d4f75;
+    /* Better brand green palette */
+    --brand-green-900: #1a4d2e;
+    --brand-green-800: #206038;
+    --brand-green-700: #287846;
+    --brand-green-600: #339955;
+    --brand-green-500: #42b86a;
+    --brand-green-400: #5cd67f;
+    --brand-green-300: #85e69a;
+    --brand-green-200: #b0f0bc;
 
-    /* Lime palette */
-    --lime-400: #a3e635;
-    --lime-500: #84cc16;
-    --lime-600: #65a30d;
+    /* Secondary - Warm orange */
+    --brand-orange-500: #f57c00;
+    --brand-orange-400: #ff9800;
 
     /* Neutrals */
     --white: #ffffff;
+    --gray-50: #f9fafb;
     --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
     --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
     --gray-500: #6b7280;
+    --gray-600: #4b5563;
     --gray-700: #374151;
+    --gray-800: #1f2937;
     --gray-900: #111827;
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
 
     /* Typography */
     --font-display: 'Space Grotesk', sans-serif;
     --font-body: 'Inter', sans-serif;
 
-    /* Spacing */
-    --sidebar-width: 320px;
+    /* Layout */
+    --sidebar-width: 340px;
 
     /* Transitions */
     --transition-fast: 150ms ease;
     --transition-normal: 250ms ease;
+
+    /* Border Radius */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-full: 9999px;
 }
 
 /* --------------------------------------------------------------------------
@@ -58,14 +78,14 @@ body {
     font-family: var(--font-body);
     font-size: 14px;
     line-height: 1.5;
-    color: var(--gray-100);
-    background-color: var(--navy-900);
+    color: var(--gray-700);
+    background-color: var(--gray-100);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
 /* --------------------------------------------------------------------------
-   3. Layout - App Container
+   3. Layout
    -------------------------------------------------------------------------- */
 .app-container {
     display: flex;
@@ -83,61 +103,125 @@ body {
     left: 0;
     width: var(--sidebar-width);
     height: 100vh;
-    background-color: var(--navy-800);
-    border-right: 1px solid var(--navy-700);
+    background-color: var(--white);
+    border-right: 1px solid var(--gray-200);
     display: flex;
     flex-direction: column;
     z-index: 1000;
     transition: transform var(--transition-normal);
+    box-shadow: var(--shadow-md);
 }
 
 /* Sidebar Header */
 .sidebar-header {
-    padding: 20px;
-    border-bottom: 1px solid var(--navy-700);
+    padding: 20px 18px;
+    border-bottom: 1px solid var(--gray-200);
+    background-color: var(--white);
 }
 
 .sidebar-header h1 {
     font-family: var(--font-display);
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
-    color: var(--white);
+    color: var(--brand-green-800);
     letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sidebar-header h1::before {
+    content: '';
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, var(--brand-green-500) 0%, var(--brand-green-600) 100%);
+    border-radius: var(--radius-sm);
+    display: inline-block;
+}
+
+/* App Info Section */
+.app-info {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--gray-200);
+    background-color: var(--white);
+}
+
+.info-text {
+    font-size: 13px;
+    color: var(--gray-600);
+    line-height: 1.5;
+    margin-bottom: 8px;
+}
+
+.stats-text {
+    font-size: 12px;
+    color: var(--brand-green-600);
+    font-weight: 500;
 }
 
 /* Search Container */
 .search-container {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--navy-700);
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--gray-200);
+    background-color: var(--white);
+}
+
+/* Filter Container */
+.filter-container {
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--gray-200);
+    background-color: var(--white);
+}
+
+#city-filter {
+    width: 100%;
+    padding: 10px 12px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    color: var(--gray-700);
+    background-color: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-md);
+    outline: none;
+    cursor: pointer;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+#city-filter:focus {
+    border-color: var(--brand-green-500);
+    background-color: var(--white);
+    box-shadow: 0 0 0 3px rgba(66, 184, 106, 0.15);
 }
 
 #search-input {
     width: 100%;
-    padding: 12px 16px;
+    padding: 11px 14px;
     font-family: var(--font-body);
     font-size: 14px;
-    color: var(--white);
-    background-color: var(--navy-900);
-    border: 1px solid var(--navy-700);
-    border-radius: 8px;
+    color: var(--gray-700);
+    background-color: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-md);
     outline: none;
     transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 #search-input::placeholder {
-    color: var(--gray-500);
+    color: var(--gray-400);
 }
 
 #search-input:focus {
-    border-color: var(--lime-500);
-    box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.15);
+    border-color: var(--brand-green-500);
+    background-color: var(--white);
+    box-shadow: 0 0 0 3px rgba(66, 184, 106, 0.15);
 }
 
 /* Centres List */
 .centres-list {
     flex: 1;
     overflow-y: auto;
-    padding: 8px;
+    padding: 10px;
+    background-color: var(--gray-50);
 }
 
 .centres-list::-webkit-scrollbar {
@@ -145,81 +229,140 @@ body {
 }
 
 .centres-list::-webkit-scrollbar-track {
-    background: var(--navy-900);
+    background: transparent;
 }
 
 .centres-list::-webkit-scrollbar-thumb {
-    background: var(--navy-600);
-    border-radius: 3px;
+    background: var(--gray-300);
+    border-radius: var(--radius-full);
 }
 
 .centres-list::-webkit-scrollbar-thumb:hover {
-    background: var(--gray-500);
+    background: var(--gray-400);
 }
 
 /* Centre Item */
 .centre-item {
     padding: 14px 16px;
-    margin-bottom: 4px;
-    border-radius: 8px;
+    margin-bottom: 6px;
+    border-radius: var(--radius-md);
     cursor: pointer;
-    transition: background-color var(--transition-fast), transform var(--transition-fast);
+    background-color: var(--white);
+    border: 1px solid var(--gray-200);
+    transition: all var(--transition-fast);
 }
 
 .centre-item:hover {
-    background-color: var(--navy-700);
+    border-color: var(--brand-green-400);
+    box-shadow: var(--shadow-sm);
     transform: translateX(2px);
 }
 
 .centre-item.active {
-    background-color: var(--navy-700);
-    border-left: 3px solid var(--lime-400);
+    background-color: rgba(66, 184, 106, 0.08);
+    border-color: var(--brand-green-500);
+    box-shadow: 0 0 0 1px var(--brand-green-500);
 }
 
 .centre-item h3 {
     font-family: var(--font-display);
     font-size: 14px;
     font-weight: 600;
-    color: var(--white);
-    margin-bottom: 4px;
+    color: var(--gray-800);
+    margin-bottom: 5px;
+    line-height: 1.35;
+}
+
+.centre-item .centre-city {
+    font-size: 12px;
+    color: var(--brand-green-600);
+    font-weight: 500;
+    margin-bottom: 3px;
+}
+
+.centre-item .centre-address {
+    font-size: 12px;
+    color: var(--gray-500);
+    line-height: 1.4;
 }
 
 .centre-item p {
     font-size: 12px;
-    color: var(--gray-300);
+    color: var(--gray-500);
     line-height: 1.4;
 }
 
 /* Empty state */
 .centres-list .empty-state {
-    padding: 24px 16px;
+    padding: 28px 16px;
     text-align: center;
     color: var(--gray-500);
-    font-size: 13px;
+    font-size: 14px;
+    background-color: var(--white);
+    border-radius: var(--radius-md);
+    border: 1px dashed var(--gray-300);
 }
 
 /* --------------------------------------------------------------------------
-   5. Map Container
+   5. Export Button
+   -------------------------------------------------------------------------- */
+.export-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 18px;
+    margin: 12px 18px 18px;
+    background: linear-gradient(135deg, var(--brand-green-600) 0%, var(--brand-green-700) 100%);
+    color: var(--white);
+    border: none;
+    border-radius: var(--radius-md);
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    box-shadow: var(--shadow-sm);
+}
+
+.export-btn:hover {
+    background: linear-gradient(135deg, var(--brand-green-500) 0%, var(--brand-green-600) 100%);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+}
+
+.export-btn:active {
+    transform: translateY(0);
+}
+
+.export-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* --------------------------------------------------------------------------
+   6. Map Container
    -------------------------------------------------------------------------- */
 .map-container {
     flex: 1;
     margin-left: var(--sidebar-width);
     height: 100vh;
-    background-color: var(--gray-100);
+    background-color: var(--gray-200);
 }
 
-/* Leaflet Map Overrides */
 .map-container .leaflet-container {
     height: 100%;
     width: 100%;
     font-family: var(--font-body);
 }
 
+/* Popup Styling */
 .map-container .leaflet-popup-content-wrapper {
-    background: var(--navy-800);
-    color: var(--white);
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    background: var(--white);
+    color: var(--gray-700);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-xl);
+    border: 1px solid var(--gray-200);
 }
 
 .map-container .leaflet-popup-content {
@@ -231,14 +374,21 @@ body {
     font-family: var(--font-display);
     font-size: 15px;
     font-weight: 600;
-    color: var(--lime-400);
+    color: var(--brand-green-700);
+    margin-bottom: 6px;
+}
+
+.map-container .leaflet-popup-content .popup-city {
+    font-size: 13px;
+    color: var(--brand-green-600);
+    font-weight: 500;
     margin-bottom: 6px;
 }
 
 .map-container .leaflet-popup-content p {
     font-size: 13px;
-    color: var(--gray-300);
-    margin-bottom: 4px;
+    color: var(--gray-600);
+    margin-bottom: 5px;
 }
 
 .map-container .leaflet-popup-content p:last-child {
@@ -246,73 +396,117 @@ body {
 }
 
 .map-container .leaflet-popup-tip {
-    background: var(--navy-800);
+    background: var(--white);
 }
 
 .map-container .leaflet-control-attribution {
     font-size: 10px;
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(255, 255, 255, 0.9) !important;
+    border-radius: var(--radius-sm);
+}
+
+/* Zoom Controls */
+.map-container .leaflet-control-zoom {
+    border: 1px solid var(--gray-300);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.map-container .leaflet-control-zoom a {
+    background: var(--white);
+    color: var(--gray-700);
+    border: none;
+}
+
+.map-container .leaflet-control-zoom a:hover {
+    background: var(--gray-100);
 }
 
 /* --------------------------------------------------------------------------
-   6. Custom Marker Styling
+   7. Cluster Markers
    -------------------------------------------------------------------------- */
-/* Custom marker using Leaflet's DivIcon */
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+    background-color: transparent;
+}
+
+.marker-cluster {
+    background-color: rgba(66, 184, 106, 0.6);
+    border-radius: 50%;
+}
+
+.marker-cluster div {
+    background-color: var(--brand-green-500);
+    color: var(--white);
+    font-weight: 600;
+    font-family: var(--font-body);
+    border-radius: 50%;
+}
+
+.marker-cluster-small {
+    width: 30px;
+    height: 30px;
+}
+
+.marker-cluster-small div {
+    width: 30px;
+    height: 30px;
+    line-height: 30px;
+    font-size: 12px;
+}
+
+.marker-cluster-medium {
+    width: 35px;
+    height: 35px;
+}
+
+.marker-cluster-medium div {
+    width: 35px;
+    height: 35px;
+    line-height: 35px;
+    font-size: 13px;
+}
+
+.marker-cluster-large {
+    width: 40px;
+    height: 40px;
+}
+
+.marker-cluster-large div {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    font-size: 14px;
+}
+
+/* Single marker styling */
 .custom-marker {
     width: 32px;
     height: 32px;
-    background-color: var(--lime-500);
+    background-color: var(--brand-green-500);
     border: 3px solid var(--white);
     border-radius: 50%;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
     transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .custom-marker:hover {
     transform: scale(1.15);
-    box-shadow: 0 4px 12px rgba(163, 230, 53, 0.5);
+    box-shadow: 0 4px 12px rgba(66, 184, 106, 0.4);
 }
 
 .custom-marker.active {
-    background-color: var(--lime-400);
+    background-color: var(--brand-orange-500);
     transform: scale(1.2);
-    box-shadow: 0 4px 16px rgba(163, 230, 53, 0.6);
-}
-
-/* Marker pulse animation */
-.custom-marker::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 100%;
-    height: 100%;
-    background-color: var(--lime-500);
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    z-index: -1;
-    animation: pulse 2s ease-out infinite;
-    opacity: 0;
-}
-
-@keyframes pulse {
-    0% {
-        width: 100%;
-        height: 100%;
-        opacity: 0.6;
-    }
-    100% {
-        width: 200%;
-        height: 200%;
-        opacity: 0;
-    }
+    box-shadow: 0 4px 16px rgba(245, 124, 0, 0.4);
 }
 
 /* --------------------------------------------------------------------------
-   7. Responsive Design
+   8. Responsive Design
    -------------------------------------------------------------------------- */
 
-/* Tablet - Sidebar collapses to icon-only */
+/* Tablet - Sidebar collapses */
 @media (max-width: 768px) {
     .sidebar {
         transform: translateX(-100%);
@@ -326,7 +520,6 @@ body {
         margin-left: 0;
     }
 
-    /* Mobile menu toggle button */
     .menu-toggle {
         display: flex;
         position: fixed;
@@ -335,19 +528,20 @@ body {
         z-index: 1100;
         width: 44px;
         height: 44px;
-        background-color: var(--navy-800);
-        border: 2px solid var(--lime-500);
-        border-radius: 8px;
+        background-color: var(--white);
+        border: 1px solid var(--gray-300);
+        border-radius: var(--radius-md);
         cursor: pointer;
         align-items: center;
         justify-content: center;
+        box-shadow: var(--shadow-md);
     }
 
     .menu-toggle span {
         display: block;
-        width: 20px;
+        width: 18px;
         height: 2px;
-        background-color: var(--lime-400);
+        background-color: var(--gray-700);
         position: relative;
     }
 
@@ -355,9 +549,9 @@ body {
     .menu-toggle span::after {
         content: '';
         position: absolute;
-        width: 20px;
+        width: 18px;
         height: 2px;
-        background-color: var(--lime-400);
+        background-color: var(--gray-700);
         left: 0;
     }
 
@@ -370,7 +564,7 @@ body {
     }
 }
 
-/* Mobile - Full overlay sidebar */
+/* Mobile */
 @media (max-width: 480px) {
     .sidebar {
         width: 100%;
@@ -390,7 +584,7 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   8. Utility Classes
+   9. Utility Classes
    -------------------------------------------------------------------------- */
 .visually-hidden {
     position: absolute;
@@ -404,18 +598,10 @@ body {
     border: 0;
 }
 
-.text-lime {
-    color: var(--lime-400);
+.text-brand {
+    color: var(--brand-green-600);
 }
 
-.text-navy {
-    color: var(--navy-800);
-}
-
-.bg-lime {
-    background-color: var(--lime-500);
-}
-
-.bg-navy {
-    background-color: var(--navy-900);
+.bg-brand {
+    background-color: var(--brand-green-500);
 }
