@@ -38,11 +38,21 @@ class CentresMap {
     async loadCentres() {
         try {
             const response = await fetch('/centres');
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
             const data = await response.json();
-            this.centres = data.centres || data || [];
+            this.centres = Array.isArray(data) ? data : [];
+            if (this.centres.length === 0) {
+                console.warn('No centres found');
+            }
         } catch (error) {
             console.error('Failed to load centres:', error);
-            this.centres = [];
+            // Display error message to user
+            const centresList = document.getElementById('centres-list');
+            if (centresList) {
+                centresList.innerHTML = '<div class="error-message">Failed to load centres. Please refresh the page.</div>';
+            }
         }
     }
 
